@@ -1,11 +1,3 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8">
-  <title>Texto progresivo</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css">
-  <link rel="stylesheet" href="css/cara.css">
-<style>
   body {
   background: #000;
   display: flex;
@@ -85,7 +77,7 @@
     -1px -0.5px 1px rgba(255, 255, 255, 0.25),
     2px 0px 2px rgba(0, 0, 0, 0.9); /* "Muerde" la letra desde adentro */
 }
-
+.boton[hidden] { display: none; }
 /* desfasa la animación de cada botón para que no glitcheen todos a la vez */
 .boton:nth-child(2) { animation-delay: -0.5s; }
 .boton:nth-child(3) { animation-delay: -1s; }
@@ -129,9 +121,12 @@
   letter-spacing: 1px;
 
   /* Ensancha la fuente horizontalmente */
-  display: inline-block;
+  display: block;                /* era inline-block */
+  width: 80%;                    /* 1 / 1.25 → al escalar ocupa el 100 % */
+  overflow-wrap: break-word;     /* parte palabras muy largas en vez de salirse */
   transform: scaleX(1.25);
   transform-origin: left;
+
 
   /* Efecto de tinta desgastada / bordes carcomidos */
   filter: contrast(220%) blur(0.45px);
@@ -193,76 +188,29 @@
   @keyframes parpadeo {
     50% { opacity: 0; }
   }
-</style>
-</head>
-<body>
-<div class="video-arriba pixel-video"><div class="pixel-cara"></div></div>
-
-<div class="grupo">
-  <div class="contenedor">
-    <p id="text"></p>
-  </div>
-
-  <!-- Edita data-texto con el mensaje que quieras y el texto del botón con el nombre -->
-  <div class="botones">
-    <button class="boton" id="siguiente">SIGUIENTE</button>
-  </div>
-</div>
-
-<script>
-  const msg = "Hola"; //Editar mensaje inicial
-  const vel = 50; // velocidad de aparicion
-  const p = document.getElementById("text");
-  let i = 0;
-  let actual = msg;
-  let timer = null;
-
-  function escribir() {
-    if (i < actual.length) {
-      p.textContent += actual.charAt(i);
-      i++;
-      timer = setTimeout(escribir, vel);
-    }
-  }
-
-  function cambiarTexto(nuevo) {
-    clearTimeout(timer);   // corta la escritura anterior
-    p.textContent = "";
-    actual = nuevo;
-    i = 0;
-    escribir();
-  }
-
-document.querySelectorAll(".boton[data-texto]").forEach(btn => {
-  btn.addEventListener("click", () => cambiarTexto(btn.dataset.texto));
-});
-const textos = [
-  "Hola",      // primero 
-  "Esto es una prueba del arg",
-  "Un arg es un juego de realidad alternativa",
-  "Que puede o no basarse en una franquicia existente",
-  ".",
-  "..",
-  "...",
-  "Bueno eso es todo",
-  "No hay mas comentarios",
-  "De verdad no hay mas",
-  "De verdad",
-  "De verdad xd"     // ultimo
-];
-let indice = 0;
-
-const btnSiguiente = document.getElementById("siguiente");
-btnSiguiente.addEventListener("click", () => {
-  if (indice < textos.length - 1) {
-    indice++;
-    cambiarTexto(textos[indice]);
-  }
-  if (indice === textos.length - 1) {
-    btnSiguiente.disabled = true;
-  }
-});
-  escribir();
-</script>
-</body>
-</html>
+  /* ---------- CAJA DE RESPUESTA (minijuego) ---------- */
+#respuesta {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 16px;
+  background: #000;
+  color: #fff;
+  border: 4px solid #fff;
+  font: 1.4rem "Courier New", monospace;
+  outline: none;
+}
+#respuesta:focus { outline: 4px solid #fff; }
+#respuesta[hidden] { display: none; }
+  #pantallaImagen {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #0078d7;   /* azul de respaldo mientras no tengas la imagen */
+}
+#pantallaImagen[hidden] { display: none; }
+#pantallaImagen img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}

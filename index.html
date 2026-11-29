@@ -8,8 +8,31 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <!-- Bootstrap Icons -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <!-- Estilo de la caja (notificación) -->
+  <link rel="stylesheet" href="css/box.css">
+  <style>
+    /* box.css trae reglas de body hechas para text.html (flex, 100vh, sin scroll).
+       Se anulan aquí; va ANTES de estilos.css para que este siga mandando en el resto. */
+    body { display: block; height: auto; overflow: visible; gap: 0; }
+
+    /* ---------- NOTIFICACIÓN (esquina inferior derecha, un poco más arriba) ---------- */
+    #notificacion {
+      position: fixed;
+      right: 24px;
+      bottom: 80px;              /* sube o baja la notificación cambiando este valor */
+      width: 340px;
+      max-width: calc(100vw - 48px);
+      z-index: 1080;
+      display: block;
+      padding: 15px 18px;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    #notificacion[hidden] { display: none; }
+    #notificacion #text { margin: 0; font-size: 1.2rem; }
+  </style>
   <!-- Archivo CSS externo -->
-  <link rel="stylesheet" href="estilos.css">
+  <link rel="stylesheet" href="css/estilos.css">
 </head>
 <body>
 
@@ -25,9 +48,9 @@
       <!-- Derecha (siempre a la derecha, junto al menú hamburguesa en móvil) -->
       <div class="d-flex align-items-center gap-2 ms-auto order-md-3">
         <div class="acceso-steam d-flex align-items-center gap-1 text-nowrap small">
-          <a href="registro.html">iniciar sesión</a>
+          <a href="main/registro.html">iniciar sesión</a>
           <span>|</span>
-          <a href="registro.html">registrarse</a>
+          <a href="main/registro.html">registrarse</a>
         </div>
 
         <button class="navbar-toggler border-secondary px-2 py-1" type="button" data-bs-toggle="collapse" data-bs-target="#menuNavegacion" aria-controls="menuNavegacion" aria-expanded="false" aria-label="Abrir menú">
@@ -388,6 +411,11 @@
     </div>
   </footer>
 
+  <!-- NOTIFICACIÓN: aparece a los 3 minutos, o al instante tecleando "arg" + Enter -->
+  <a id="notificacion" class="contenedor" href="/main/text.html" hidden>
+    <p id="text">Hola</p>
+  </a>
+
   <!-- Bootstrap 5 JS -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <!-- Archivo JavaScript externo -->
@@ -426,6 +454,30 @@
         cambiarSeccion('tienda');
       }
     });
+  </script>
+  <script>
+    (function () {
+      var TIEMPO_MS = 3 * 60 * 1000;   // 3 minutos
+      var SECRETO = "arg";             // se escribe en el teclado y luego Enter
+      var noti = document.getElementById("notificacion");
+      var buffer = "";
+
+      function mostrar() { noti.hidden = false; }
+      var temporizador = setTimeout(mostrar, TIEMPO_MS);
+
+      document.addEventListener("keydown", function (e) {
+        var t = e.target, tag = (t.tagName || "").toLowerCase();
+        if (tag === "input" || tag === "textarea" || tag === "select" || t.isContentEditable) return;
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+        if (e.key === "Enter") {
+          if (buffer === SECRETO) { clearTimeout(temporizador); mostrar(); }
+          buffer = "";
+        } else if (e.key.length === 1) {
+          buffer = (buffer + e.key.toLowerCase()).slice(-SECRETO.length);
+        }
+      });
+    })();
   </script>
 </body>
 </html>

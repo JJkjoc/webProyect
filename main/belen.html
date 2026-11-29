@@ -40,9 +40,18 @@
 @keyframes dmSteam{0%{opacity:0;transform:translateY(8px)}40%{opacity:.55}100%{opacity:0;transform:translateY(-26px)}}
 @keyframes dmFlip{from{transform:perspective(1100px) rotateY(-70deg);opacity:.2}to{transform:none}}
 @media (prefers-reduced-motion:reduce){#dm .anim *,#dm .flip{animation:none!important}}
+#dm #dm-req{background:rgba(242,201,76,.12);border:1px dashed var(--g);border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:.95rem}
+#dm #dm-req b{color:var(--g)}
+#dm #dm-req[hidden]{display:none}
+#dm #dm-list{margin:8px 0 0;padding-left:18px;font-size:.82rem;opacity:.85}
+#dm .dm-acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+#dm .dm-acts button{border:0;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer}
+#dm #dm-send{background:#3fb56b;color:#04210f}
+#dm #dm-clear{background:#2a3146;color:#eef0f5;border:1px solid #475270}
 </style>
 <section id="dm">
  <h2>Arma tu pedido</h2>
+ <div id="dm-req" hidden></div>
  <div class="dm-tabs" id="dm-tabs"></div>
  <div class="dm-grid">
   <div class="dm-card dm-book anim" id="dm-book"><svg id="dm-art" viewBox="0 0 300 300" role="img" aria-label="Tu plato"></svg><div id="dm-cap"></div></div>
@@ -52,6 +61,8 @@
    <div class="dm-sug">Sugerencias: <span id="dm-sug"></span></div>
    <div class="dm-tot"><b id="dm-total"></b><button type="button" id="dm-add">Agregar al pedido</button></div>
    <small id="dm-cart"></small>
+   <ul id="dm-list"></ul>
+   <div class="dm-acts"><button type="button" id="dm-send">Enviar pedido</button><button type="button" id="dm-clear">Vaciar carrito</button></div>
   </div>
  </div>
 </section>
@@ -132,7 +143,27 @@
   ["pasteleria","Chocolate y berries",1,["Fresas","Cerezas"],1],["pasteleria","Pastel de fresa",2,["Fresas","Chispas"],2],["pasteleria","Cumpleaños",1,["Velas","Chispas"],0]];
  /* ===== FIN DE DATOS ===== */
 
- var $=function(i){return document.getElementById(i)},ci=0,sn="",st={g1:0,g2:[],g3:0},cart={n:0,t:0};
+ var $=function(i){return document.getElementById(i)},ci=0,sn="",st={g1:0,g2:[],g3:0},cart=[];
+ /* ===== ALMACENAMIENTO DEL CARRITO (localStorage + #hash de respaldo) ===== */
+ var CLAVE="pedidoEstado";          /* misma clave que usa text.html */
+ var PAGINA_TEXTO="text.html";      /* nombre de la página que valida el pedido */
+ var MOSTRAR_RECORDATORIO=true;     /* false = no mostrar los requisitos en esta página */
+ function leer(){
+  try{if(location.hash.length>1)return {e:JSON.parse(decodeURIComponent(location.hash.slice(1))),hash:true}}catch(x){}
+  try{return {e:JSON.parse(localStorage.getItem(CLAVE)||"null"),hash:false}}catch(x){return {e:null,hash:false}}}
+ function guardar(e){try{localStorage.setItem(CLAVE,JSON.stringify(e))}catch(x){}}
+ var lec=leer(),estado=lec.e||{};
+ if(lec.hash){                       /* llegó desde text.html: carrito nuevo */
+  estado.carrito=[];estado.volvio=false;guardar(estado);
+  try{history.replaceState(null,"",location.pathname)}catch(x){}}
+ cart=estado.carrito||[];
+ function renderCart(){
+  var t=cart.reduce(function(a,i){return a+i.precio},0);
+  $("dm-cart").textContent=cart.length?"Pedido: "+cart.length+" · $"+t.toFixed(2):"Carrito vacío";
+  $("dm-list").innerHTML=cart.map(function(i){return "<li>"+i.catNombre+" — "+i.g1+(i.g2.length?", "+i.g2.join(", "):"")+", "+i.g3+" ($"+i.precio.toFixed(2)+")</li>"}).join("");
+  estado.carrito=cart;guardar(estado)}
+ /* ===== FIN ALMACENAMIENTO ===== */
+
  function draw(c,s){var g1=c.g1[1][s.g1],g3=c.g3[1][s.g3];
   if(c.id==="pizzas")return pizzaSvg(g3[2],s.g2,"dmp"+(uid++),g1[2])+steam([110,150,190],90);
   if(c.id==="sandwiches")return stackSvg(["pan2"].concat(s.g2.map(function(n){return SM[n]}),["pan2"]));
@@ -156,12 +187,17 @@
   var t=e.target.closest("button");if(!t)return;
   if(t.classList.contains("dm-tab"))return setCat([].indexOf.call($("dm-tabs").children,t));
   if(t.dataset.s)return loadSug(+t.dataset.s);
-  if(t.id==="dm-add"){cart.n++;cart.t+=price(CATS[ci],st);$("dm-cart").textContent="Pedido: "+cart.n+" · $"+cart.t.toFixed(2);t.textContent="¡Agregado! ✓";setTimeout(function(){t.textContent="Agregar al pedido"},900);return}
+  if(t.id==="dm-clear"){cart=[];renderCart();return}
+  if(t.id==="dm-send"){estado.carrito=cart;estado.volvio=true;guardar(estado);location.href=PAGINA_TEXTO+"#"+encodeURIComponent(JSON.stringify(estado));return}
+  if(t.id==="dm-add"){var cc=CATS[ci];cart.push({cat:cc.id,catNombre:cc.t,nombre:sn,g1:cc.g1[1][st.g1][0],g2:st.g2.slice(),g3:cc.g3[1][st.g3][0],precio:price(cc,st)});renderCart();t.textContent="¡Agregado! ✓";setTimeout(function(){t.textContent="Agregar al pedido"},900);return}
   if(!t.dataset.g)return;
   var c=CATS[ci],g=t.dataset.g;sn="";
   if(g==="1")st.g1=+t.dataset.i;else if(g==="3")st.g3=+t.dataset.i;
   else{var n=t.dataset.n,a=st.g2.indexOf(n)>-1?st.g2.filter(function(x){return x!==n}):st.g2.concat(n);st.g2=c.g2[1].filter(function(x){return a.indexOf(x)>-1})}
   opts();art()});
+ if(estado.req&&MOSTRAR_RECORDATORIO){$("dm-req").hidden=false;$("dm-req").innerHTML="<b>Lo que quiere:</b> "+estado.req.resumen}
+ if(!estado.req)$("dm-send").hidden=true;   /* abierta sin pedido previo: nada que enviar */
+ renderCart();
  loadSug(0);
 })();
 </script>
