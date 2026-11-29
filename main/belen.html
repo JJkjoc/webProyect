@@ -195,7 +195,7 @@
   if(g==="1")st.g1=+t.dataset.i;else if(g==="3")st.g3=+t.dataset.i;
   else{var n=t.dataset.n,a=st.g2.indexOf(n)>-1?st.g2.filter(function(x){return x!==n}):st.g2.concat(n);st.g2=c.g2[1].filter(function(x){return a.indexOf(x)>-1})}
   opts();art()});
- if(estado.req&&MOSTRAR_RECORDATORIO){$("dm-req").hidden=false;$("dm-req").innerHTML="<b>Lo que quiere:</b> "+estado.req.resumen}
+ if(estado.req&&MOSTRAR_RECORDATORIO){$("dm-req").hidden=false;$("dm-req").innerHTML="<b>Pedido:</b> "+estado.req.resumen}
  if(!estado.req)$("dm-send").hidden=true;   /* abierta sin pedido previo: nada que enviar */
  renderCart();
  loadSug(0);
