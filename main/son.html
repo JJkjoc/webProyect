@@ -625,7 +625,19 @@ img { display: block; max-width: 100%; }
 /* Icono pequeño para playlists vacías en la barra lateral */
 .sidebar-playlists .mini-cover.empty { font-size: 1rem; }
 
-  </style>
+  
+/* ---------- Misión (cuando se llega desde text.html) ---------- */
+.mision-banner {
+  position: sticky; top: 4rem; z-index: 14;   /* queda a la vista bajo la barra superior al hacer scroll */
+  display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem;
+  margin-bottom: 1.25rem; padding: .85rem 1.1rem;
+  background: linear-gradient(var(--s-lime-soft), var(--s-lime-soft)), #0a0a0b; color: var(--s-white);
+  border: 1px solid var(--s-lime); border-radius: var(--s-radius);
+}
+.mision-banner > i { color: var(--s-lime); font-size: 1.25rem; }
+.mision-banner .mision-text { flex: 1 1 16rem; font-size: .95rem; }
+.mision-banner .mision-text small { display: block; color: var(--s-muted); }
+</style>
 </head>
 <body>
 
@@ -680,6 +692,13 @@ img { display: block; max-width: 100%; }
 
     <!-- CONTENIDO PRINCIPAL -->
     <main id="content">
+
+      <!-- MISIÓN (solo aparece si se llegó desde text.html) -->
+      <div class="mision-banner d-none" id="misionBanner">
+        <i class="bi bi-music-note-list"></i>
+        <div class="mision-text" id="misionTexto"></div>
+        <button class="btn btn-lime btn-sm" id="misionBtn" disabled>Terminé</button>
+      </div>
 
       <!-- VISTA: INICIO -->
       <section class="view active" id="view-inicio">
@@ -1246,6 +1265,7 @@ function renderAll() {
   renderPlaylists();
   renderSearch();
   renderPlayer();
+  renderMision();
 }
 
 /* ---------- 6. NAVEGACIÓN ENTRE SECCIONES ---------- */
@@ -1514,6 +1534,62 @@ audio.addEventListener("error", () => {
 
 // Barra superior
 $("#searchInput").addEventListener("input", handleSearch);
+
+/* ---------- 11. MISIÓN (cuando se llega desde text.html) ---------- */
+const CLAVE_MISION = "mision_musica";   // misma clave que usa text.html
+
+function leerMision() {
+  let desdeHash = null;
+  try { if (location.hash.length > 1) desdeHash = JSON.parse(decodeURIComponent(location.hash.slice(1))); } catch (error) {}
+  const guardada = load(CLAVE_MISION, null);
+  const nueva = desdeHash && desdeHash.mision === "playlist" ? desdeHash : null;
+  const m = nueva ? (guardada && guardada.t === nueva.t ? guardada : nueva) : guardada;
+  return m && m.mision === "playlist" ? m : null;
+}
+
+let mision = leerMision();   // null si se abrió la página normalmente
+if (mision) {
+  if (!mision.base) mision.base = playlists.map(p => p.id);   // las playlists que ya existían no cuentan
+  save(CLAVE_MISION, mision);
+}
+
+// Playlist creada durante la misión que ya tiene suficientes canciones
+const playlistMision = () => mision && playlists.find(p => !mision.base.includes(p.id) && p.songs.length >= mision.minimo);
+
+function renderMision() {
+  $("#misionBanner").classList.toggle("d-none", !mision);
+  if (!mision) return;
+  const mejor = playlists
+    .filter(p => !mision.base.includes(p.id))
+    .reduce((a, b) => (!a || b.songs.length > a.songs.length ? b : a), null);
+  const lista = Boolean(playlistMision());
+  const avance = mejor
+    ? `"${mejor.name}": ${mejor.songs.length}/${mision.minimo} canciones`
+    : "Usa «Crear playlist» y agrega canciones con el botón +.";
+  $("#misionTexto").innerHTML =
+    `Crea una playlist con al menos <strong>${mision.minimo} canciones</strong><small>${avance}${lista ? " · ¡Lista! Pulsa Terminé." : ""}</small>`;
+  $("#misionBtn").disabled = !lista;
+}
+
+$("#misionBtn").addEventListener("click", async () => {
+  const playlist = playlistMision();
+  if (!playlist) return;
+  const retorno = mision.retorno || "text.html";
+  localStorage.removeItem(CLAVE_MISION);
+  mision = null;
+  try { history.replaceState(null, "", location.pathname + location.search); } catch (error) {}
+  await SonoraAlert.fire({
+    icon: "success",
+    title: "¡Playlist lista!",
+    text: `"${playlist.name}" tiene ${playlist.songs.length} canciones.`,
+    timer: 2000,
+    showConfirmButton: false
+  });
+  // avisa a text.html que ya terminó (por hash y por localStorage, como hace con el pedido)
+  const hecha = { musicaHecha: true, nombre: playlist.name, canciones: playlist.songs.length };
+  try { localStorage.setItem("mision_musica_hecha", JSON.stringify(hecha)); } catch (error) {}
+  location.href = retorno + "#" + encodeURIComponent(JSON.stringify(hecha));   // vuelve a text.html
+});
 
 /* ---------- INICIO ---------- */
 audio.volume = 0.8;

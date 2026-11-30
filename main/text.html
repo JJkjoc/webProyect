@@ -80,9 +80,19 @@ const secuenciaSi = [
 
 // Ramas de la decisión 3
 // (la rama SÍ de la decisión 3 se genera al azar con crearSecuenciaPedido(), más abajo)
+// ---------- MISIÓN DE MÚSICA ----------
+const PAGINA_MUSICA = "son.html";   // página donde se arma la playlist
+const CLAVE_MISION = "mision_musica";      // misma clave que usa Adrix_com.html
+const MIN_CANCIONES = 3;                   // canciones mínimas de la playlist
+const CLAVE_MISION_HECHA = "mision_musica_hecha";   // la escribe son.html al terminar la playlist
+const PAGINA_TEXTO = location.pathname.split("/").pop() || "text.html";   // esta misma página: a donde vuelve son.html
+
 const secuenciaSiNo = [
   "hmmm",
-  "Y a escoger una cancion?"
+  "Y a escoger una cancion?",
+  "Crea una playlist con al menos " + MIN_CANCIONES + " canciones",
+  "Avisame cuando termines",
+  { musica: PAGINA_MUSICA }   // abre son.html; al terminar la playlist vuelve a esta página
 ];
 
 // Rama NO de la decisión 1
@@ -184,6 +194,13 @@ function irAPedido(url) {
   location.href = url + "#" + encodeURIComponent(JSON.stringify(estado));
 }
 
+function irAMusica(url) {
+  // "t" identifica este intento para que Adrix_com.html no reutilice uno anterior
+  const mision = { mision: "playlist", minimo: MIN_CANCIONES, retorno: PAGINA_TEXTO, t: Date.now() };
+  try { localStorage.setItem(CLAVE_MISION, JSON.stringify(mision)); } catch (_) {}
+  location.href = url + "#" + encodeURIComponent(JSON.stringify(mision));
+}
+
 // --- validación del carrito contra los requisitos ---
 function revisarPedido(req, carrito) {
   const m = MENU[req.cat];
@@ -265,6 +282,8 @@ btnSiguiente.addEventListener("click", () => {
     if (typeof paso === "object") {   // no es un texto
       if (paso.ir) irAPedido(paso.ir);   // abre la página del pedido
       else if (paso.quiz) iniciarQuiz(); // arranca el minijuego
+      else if (paso.musica) irAMusica(paso.musica); // abre son.html
+      else if (paso.volver) location.href = paso.volver; // pasa a otra página (index.html)
       else mostrarImagen(paso.imagen);   // es una imagen
       return;
     }
@@ -332,8 +351,33 @@ btnNo.addEventListener("click", () => {
 });
 
 // ---------- ARRANQUE: ¿volvemos de armar el pedido? ----------
+// ---------- ARRANQUE: ¿volvemos de crear la playlist? ----------
+function leerMusicaHecha() {
+  let hecha = null;
+  try { if (location.hash.length > 1) hecha = JSON.parse(decodeURIComponent(location.hash.slice(1))); } catch (_) {}
+  if (!hecha || !hecha.musicaHecha) {
+    try { hecha = JSON.parse(localStorage.getItem(CLAVE_MISION_HECHA) || "null"); } catch (_) {}
+  }
+  return hecha && hecha.musicaHecha ? hecha : null;
+}
+
+function secuenciaGracias(h) {
+  return [
+    "Ya vi tu playlist",
+    "\"" + h.nombre + "\" con " + h.canciones + " canciones",
+    "Muchas gracias por la ayuda",
+    "Bien, parece una playlist bien hecha",   // último texto: al pulsar SIGUIENTE aquí se abre index.html
+    { volver: PAGINA_INDEX }
+  ];
+}
+
 const estadoGuardado = leerEstado();
-if (estadoGuardado && estadoGuardado.volvio && estadoGuardado.req) {
+const musicaHecha = leerMusicaHecha();
+if (musicaHecha) {
+  try { localStorage.removeItem(CLAVE_MISION_HECHA); } catch (_) {}   // para no repetirlo si se recarga
+  try { history.replaceState(null, "", location.pathname); } catch (_) {}
+  iniciarSecuencia(secuenciaGracias(musicaHecha));
+} else if (estadoGuardado && estadoGuardado.volvio && estadoGuardado.req) {
   requisito = estadoGuardado.req;
   estadoGuardado.volvio = false;                 // para no revalidar si se recarga la página
   guardarEstado(estadoGuardado);
