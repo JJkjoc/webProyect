@@ -1,4 +1,4 @@
-const MIN_ACIERTOS = 3; // aciertos necesarios para aprobar
+const MIN_ACIERTOS = 3;
 
 const preguntas = [
   { texto: "Comando para listar todo en el directorio actual, incluidos ocultos, en lista larga?", regex: /^ls\s+-(la|al)$/ },
@@ -8,7 +8,9 @@ const preguntas = [
   { texto: "Comando para ver la ruta absoluta del directorio actual?", regex: /^pwd$/ }
 ];
 
-let enQuiz = false, qi = 0, aciertos = 0;
+let enQuiz = false;
+let qi = 0;
+let aciertos = 0;
 const entrada = document.getElementById("respuesta");
 
 function mostrarPregunta() {
@@ -18,27 +20,38 @@ function mostrarPregunta() {
 }
 
 function iniciarQuiz() {
-  enQuiz = true; qi = 0; aciertos = 0;
+  enQuiz = true;
+  qi = 0;
+  aciertos = 0;
   entrada.hidden = false;
   mostrarPregunta();
 }
 
-// Valida con la expresión regular, NO avisa si acertó o no, y pasa a la siguiente
 function responderQuiz() {
-  if (preguntas[qi].regex.test(entrada.value.trim())) aciertos++;
+  const respUsuario = entrada.value.trim();
+  if (preguntas[qi].regex.test(respUsuario)) {
+    aciertos++;
+  }
+
   qi++;
-  if (qi < preguntas.length) { mostrarPregunta(); return; }
+  if (qi < preguntas.length) {
+    mostrarPregunta();
+    return;
+  }
 
   enQuiz = false;
   entrada.hidden = true;
+
   if (aciertos >= MIN_ACIERTOS) {
-    location.href = PAGINA_INDEX; //para volver al index.html 
+    location.href = PAGINA_INDEX;
   } else {
-    iniciarSecuencia(["Parece q no tienes ni idea", "Adios", secuenciaNoNo[2]]); // secuenciaNoNo[2] = imagen final
+    iniciarSecuencia(["Parece q no tienes ni idea", "Adios", secuenciaNoNo[2]]);
   }
 }
 
-// Enter = SIGUIENTE
-entrada.addEventListener("keydown", e => {
-  if (e.key === "Enter") { e.preventDefault(); btnSiguiente.click(); }
+entrada.addEventListener("keydown", function(e) {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    btnSiguiente.click();
+  }
 });

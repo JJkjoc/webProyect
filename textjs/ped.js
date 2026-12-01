@@ -1,77 +1,152 @@
-const PAGINA_PEDIDO = "belen.html"; // página donde se arma el pedido
-const CLAVE = "pedidoEstado"; // misma clave que usa belen.html
+const PAGINA_PEDIDO = "../main/belen.html";
+const PAGINA_RETORNO_PEDIDO = "../index.html";
+const CLAVE_PEDIDO = "pedidoEstado";
 
-// Mismas opciones que el menú de belen.html (los textos deben coincidir exactamente)
+// tiene que coincidir tal cual con las opciones de ped.html :V
 const MENU = {
   pizzas: {
-    uno: "una pizza", varios: "pizzas", min: 1, max: 3,
+    uno: "una pizza",
+    varios: "pizzas",
+    min: 1,
+    max: 3,
     g1: ["3 cortes", "4 cortes", "6 cortes", "8 cortes"],
     g2: ["Queso extra", "Pepperoni", "Champiñones", "Aceitunas", "Jamón"],
     g3: ["Tomate", "Barbacoa", "Pesto"]
   },
   sandwiches: {
-    uno: "un sándwich", varios: "sándwiches", min: 2, max: 4,
+    uno: "un sándwich",
+    varios: "sándwiches",
+    min: 2,
+    max: 4,
     g1: ["Entero", "2 cortes", "4 cortes"],
     g2: ["Carne", "Queso", "Jamón", "Pollo", "Tomate", "Lechuga", "Cebolla"],
     g3: ["Mayonesa", "BBQ", "Picante"]
   },
   pasteleria: {
-    uno: "un pastel", varios: "pasteles", min: 1, max: 2,
+    uno: "un pastel",
+    varios: "pasteles",
+    min: 1,
+    max: 2,
     g1: ["3 porciones", "4 porciones", "6 porciones"],
     g2: ["Fresas", "Cerezas", "Chispas", "Velas"],
     g3: ["Vainilla", "Chocolate", "Fresa"]
   }
 };
 
-let requisito = null; // el pedido que "quiere" el personaje
+let requisito = null;
 
-// --- almacenamiento (localStorage + #hash de respaldo para abrir archivos locales) ---
-function guardarEstado(e) {
-  try { localStorage.setItem(CLAVE, JSON.stringify(e)); } catch (_) {}
+// helpers para localStorage y hash (por si se abre en local sin servidor) 
+//nota: NO PIDIO HOSTEAR pero por si acaso :v
+function guardarDato(clave, valor) {
+  try {
+    localStorage.setItem(clave, JSON.stringify(valor));
+  } catch (err) {
+    // ignorar si bloquea localStorage
+  }
+}
+
+function leerDato(clave) {
+  try {
+    const raw = localStorage.getItem(clave);
+    return raw ? JSON.parse(raw) : null;
+  } catch (err) {
+    return null;
+  }
+}
+
+function leerHash() {
+  try {
+    if (location.hash.length > 1) {
+      return JSON.parse(decodeURIComponent(location.hash.slice(1)));
+    }
+  } catch (err) {}
+  return null;
+}
+
+function guardarEstado(estado) {
+  guardarDato(CLAVE_PEDIDO, estado);
 }
 
 function leerEstado() {
-  try { if (location.hash.length > 1) return JSON.parse(decodeURIComponent(location.hash.slice(1))); } catch (_) {}
-  try { return JSON.parse(localStorage.getItem(CLAVE) || "null"); } catch (_) { return null; }
+  const desdeHash = leerHash();
+  if (desdeHash) return desdeHash;
+  return leerDato(CLAVE_PEDIDO);
 }
 
-// --- utilidades ---
-const azar = arr => arr[Math.floor(Math.random() * arr.length)];
-const mezclar = arr => arr.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-const unir = arr => arr.length < 2 ? arr.join("") : arr.slice(0, -1).join(", ") + " y " + arr[arr.length - 1];
-const mismos = (a, b) => a.length === b.length && a.every(x => b.includes(x));
+// funciones de apoyo para listas
+function elegirAlAzar(lista) {
+  const pos = Math.floor(Math.random() * lista.length);
+  return lista[pos];
+}
 
-// --- generar requisitos al azar ---
+function revolverLista(lista) {
+  const copia = lista.slice();
+  for (let j = copia.length - 1; j > 0; j--) {
+    const k = Math.floor(Math.random() * (j + 1));
+    const temp = copia[j];
+    copia[j] = copia[k];
+    copia[k] = temp;
+  }
+  return copia;
+}
+
+function unirConY(elementos) {
+  if (elementos.length === 0) return "";
+  if (elementos.length === 1) return elementos[0];
+  return elementos.slice(0, -1).join(", ") + " y " + elementos[elementos.length - 1];
+}
+
+function tienenMismosItems(a, b) {
+  if (a.length !== b.length) return false;
+  return a.every(item => b.includes(item));
+}
+
+function calcularSimilitud(item, req) {
+  let puntos = 0;
+  if (item.g1 === req.g1) puntos++;
+  if (item.g3 === req.g3) puntos++;
+  if (tienenMismosItems(item.g2, req.g2)) puntos++;
+  return puntos;
+}
+
+// arma un pedido aleatorio
 function crearRequisito() {
-  const cat = azar(Object.keys(MENU)), m = MENU[cat];
-  const n = m.min + Math.floor(Math.random() * (m.max - m.min + 1));
-  const elegidos = mezclar(m.g2).slice(0, n);
+  const categorias = Object.keys(MENU);
+  const cat = elegirAlAzar(categorias);
+  const m = MENU[cat];
+
+  const cantIngredientes = m.min + Math.floor(Math.random() * (m.max - m.min + 1));
+  const elegidos = revolverLista(m.g2).slice(0, cantIngredientes);
+
   return {
-    cat,
-    cantidad: 1 + Math.floor(Math.random() * 2), // 1 o 2 unidades
-    g1: azar(m.g1),
-    g2: m.g2.filter(x => elegidos.includes(x)), // en el orden del menú
-    g3: azar(m.g3)
+    cat: cat,
+    cantidad: 1 + Math.floor(Math.random() * 2),
+    g1: elegirAlAzar(m.g1),
+    g2: m.g2.filter(x => elegidos.includes(x)),
+    g3: elegirAlAzar(m.g3)
   };
 }
 
 function lineasRequisito(r) {
   const m = MENU[r.cat];
-  const nombre = r.cantidad === 1 ? m.uno : r.cantidad + " " + m.varios + ", todos iguales";
+  const nombre = r.cantidad === 1
+    ? m.uno
+    : r.cantidad + " " + m.varios + ", todos iguales";
+
   return [
     "Necesito " + nombre,
     r.g1 === "Entero" ? "sin cortar" : "con " + r.g1,
-    "con " + unir(r.g2),
+    "con " + unirConY(r.g2),
     r.cat === "pasteleria" ? "y bizcocho de " + r.g3 : "y salsa " + r.g3
   ];
 }
 
 function resumenRequisito(r) {
   const m = MENU[r.cat];
-  return (r.cantidad === 1 ? m.uno : r.cantidad + " " + m.varios) + " · " + r.g1 + " · " + r.g2.join(", ") + " · " + r.g3;
+  const cantTxt = r.cantidad === 1 ? m.uno : r.cantidad + " " + m.varios;
+  return cantTxt + " · " + r.g1 + " · " + r.g2.join(", ") + " · " + r.g3;
 }
 
-// Secuencia: intro + requisitos, y el último SIGUIENTE abre la página del pedido
 function secuenciaPedido(intro) {
   return [].concat(intro, lineasRequisito(requisito), { ir: PAGINA_PEDIDO });
 }
@@ -86,51 +161,81 @@ function crearSecuenciaPedido() {
 }
 
 function irAPedido(url) {
-  const estado = { req: { ...requisito, resumen: resumenRequisito(requisito) }, carrito: [], volvio: false };
+  const estado = {
+    req: { ...requisito, resumen: resumenRequisito(requisito) },
+    carrito: [],
+    volvio: false,
+    retorno: PAGINA_RETORNO_PEDIDO
+  };
   guardarEstado(estado);
   location.href = url + "#" + encodeURIComponent(JSON.stringify(estado));
 }
 
 function irAMusica(url) {
-  // "t" identifica este intento para que Adrix_com.html no reutilice uno anterior
-  const mision = { mision: "playlist", minimo: MIN_CANCIONES, retorno: PAGINA_TEXTO, t: Date.now() };
-  try { localStorage.setItem(CLAVE_MISION, JSON.stringify(mision)); } catch (_) {}
+  const mision = {
+    mision: "playlist",
+    minimo: MIN_CANCIONES,
+    retorno: PAGINA_TEXTO,
+    t: Date.now()
+  };
+  guardarDato(CLAVE_MISION, mision);
   location.href = url + "#" + encodeURIComponent(JSON.stringify(mision));
 }
 
-// --- validación del carrito contra los requisitos ---
 function revisarPedido(req, carrito) {
   const m = MENU[req.cat];
-  const cumple = it => it.cat === req.cat && it.g1 === req.g1 && it.g3 === req.g3 && mismos(it.g2, req.g2);
-  const buenos = carrito.filter(cumple).length;
+  const buenos = carrito.filter(it =>
+    it.cat === req.cat &&
+    it.g1 === req.g1 &&
+    it.g3 === req.g3 &&
+    tienenMismosItems(it.g2, req.g2)
+  ).length;
+
   const msgs = ["Dejame revisar el pedido..."];
 
   if (buenos >= req.cantidad) {
     msgs.push("Es justo lo que quería!");
-    return { ok: true, msgs };
+    msgs.push("Adios");
+    return { ok: true, msgs: msgs };
   }
 
   const tipoG3 = req.cat === "pasteleria" ? "El bizcocho" : "La salsa";
-  if (!carrito.length) {
+
+  if (carrito.length === 0) {
     msgs.push("Tu carrito está vacío!");
   } else {
     const mismaCat = carrito.filter(it => it.cat === req.cat);
-    if (!mismaCat.length) {
+    if (mismaCat.length === 0) {
       msgs.push("Yo quería " + m.varios + " y pediste otra cosa");
     } else if (buenos > 0) {
       msgs.push("Solo " + buenos + " quedó bien y necesito " + req.cantidad);
     } else {
-      const puntos = it => (it.g1 === req.g1) + (it.g3 === req.g3) + mismos(it.g2, req.g2);
-      const mejor = mismaCat.reduce((a, b) => puntos(b) > puntos(a) ? b : a);
-      if (mejor.g1 !== req.g1) msgs.push("Lo quería con " + req.g1 + ", no con " + mejor.g1);
+      // buscamos el item mas parecido para decirle que le fallo
+      let mejor = mismaCat[0];
+      for (let idx = 1; idx < mismaCat.length; idx++) {
+        if (calcularSimilitud(mismaCat[idx], req) > calcularSimilitud(mejor, req)) {
+          mejor = mismaCat[idx];
+        }
+      }
+
+      if (mejor.g1 !== req.g1) {
+        msgs.push("Lo quería con " + req.g1 + ", no con " + mejor.g1);
+      }
+
       const faltan = req.g2.filter(x => !mejor.g2.includes(x));
       const sobran = mejor.g2.filter(x => !req.g2.includes(x));
-      if (faltan.length) msgs.push("Le faltan: " + unir(faltan));
-      if (sobran.length) msgs.push("Le sobran: " + unir(sobran));
-      if (mejor.g3 !== req.g3) msgs.push(tipoG3 + " debía ser " + req.g3 + ", no " + mejor.g3);
-      if (req.cantidad > 1) msgs.push("Y recuerda que necesito " + req.cantidad);
+      if (faltan.length > 0) msgs.push("Le faltan: " + unirConY(faltan));
+      if (sobran.length > 0) msgs.push("Le sobran: " + unirConY(sobran));
+
+      if (mejor.g3 !== req.g3) {
+        msgs.push(tipoG3 + " debía ser " + req.g3 + ", no " + mejor.g3);
+      }
+      if (req.cantidad > 1) {
+        msgs.push("Y recuerda que necesito " + req.cantidad);
+      }
     }
   }
-  msgs.push("Lo intentas otra vez?"); // decisión (SÍ / NO), se registra al cargar la página
-  return { ok: false, msgs };
+
+  msgs.push("Lo intentas otra vez?");
+  return { ok: false, msgs: msgs };
 }

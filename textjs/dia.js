@@ -1,27 +1,33 @@
-const msg = ""; // Editar mensaje inicial
-const vel = 50; // velocidad de aparicion
+const msg = "";
+const vel = 50;
 const p = document.getElementById("text");
+
 let i = 0;
 let actual = msg;
 let timer = null;
 
-const sonidoLetra = new Audio("bep.mp3"); // tu archivo
+const sonidoLetra = new Audio("bep.mp3");
 sonidoLetra.volume = 0.4;
 sonidoLetra.loop = true;
 
-const DURACION_EXTRA = 1980; // ms que sigue sonando después de terminar el texto
+// tiempo extra que sigue sonando el bep despues de terminar la frase (no hay audio aun xd)
+const DURACION_EXTRA = 1980;
 let timerSonido = null;
 
 function escribir() {
   if (i < actual.length) {
-    clearTimeout(timerSonido); // cancela la parada pendiente
-    if (sonidoLetra.paused) sonidoLetra.play().catch(() => {}); // solo arranca si está parado
+    clearTimeout(timerSonido);
+    if (sonidoLetra.paused) {
+      sonidoLetra.play().catch(function() {});
+    }
     p.textContent += actual.charAt(i);
     i++;
     timer = setTimeout(escribir, vel);
   } else {
     clearTimeout(timerSonido);
-    timerSonido = setTimeout(() => sonidoLetra.pause(), DURACION_EXTRA); // pausa sin reiniciar
+    timerSonido = setTimeout(function() {
+      sonidoLetra.pause();
+    }, DURACION_EXTRA);
   }
 }
 

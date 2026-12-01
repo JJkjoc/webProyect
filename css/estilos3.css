@@ -1,0 +1,75 @@
+body {
+  background-color: #0d0d0d;
+  color: #e5e5e5;
+  min-height: 100vh;
+}
+
+.bg-panel {
+  background-color: #161616;
+  border: 1px solid #242424;
+}
+
+.text-naranja {
+  color: #ff6b00 !important;
+}
+
+.btn-naranja {
+  background-color: #ff6b00;
+  color: #fff;
+  font-weight: 600;
+  border: none;
+}
+
+.btn-naranja:hover {
+  background-color: #cc5500;
+  color: #fff;
+}
+
+/* Botón volver en esquina superior derecha */
+.btn-volver {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 10;
+}
+
+/* Pestañas simples */
+.tab-btn {
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  color: #8c8c8c;
+  padding: 10px 16px;
+  font-weight: 600;
+}
+
+.tab-btn:hover {
+  color: #fff;
+}
+
+.tab-btn.activo {
+  color: #fff;
+  border-bottom-color: #ff6b00;
+}
+
+/* Campos oscuros */
+.input-steam {
+  background-color: #242424;
+  border: 1px solid #363636;
+  color: #fff;
+}
+
+.input-steam:focus {
+  background-color: #2a2a2a;
+  border-color: #ff6b00;
+  color: #fff;
+  box-shadow: none;
+}
+
+.vista-form {
+  display: none;
+}
+
+.vista-form.activa {
+  display: block;
+}
