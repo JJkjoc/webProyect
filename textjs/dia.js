@@ -6,7 +6,7 @@ let i = 0;
 let actual = msg;
 let timer = null;
 
-const sonidoLetra = new Audio("bep.mp3");
+const sonidoLetra = new Audio("../media/bep.mp3");
 sonidoLetra.volume = 0.4;
 sonidoLetra.loop = true;
 
